@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#6366F1">
+
+    <title>Soravenza POS</title>
+    
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .badge-dot {
+            position: absolute;
+            top: -2px;
+            right: -5px;
+            width: 10px;
+            height: 10px;
+            background-color: var(--danger, #EF4444);
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+        .support-chat-bubble {
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        .bubble-admin {
+            background: #E0E7FF;
+            color: #1E3A8A;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        .bubble-kasir {
+            background: var(--primary, #6366F1);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="view-auth" class="view active auth-bg">
+        <div class="auth-box">
+            <div class="brand">
+                <img src="/icons/logo.png" alt="Soravenza" style="width: 50px; margin-bottom: 10px; display: none;">
+                <h1 style="color: var(--primary);">soravenza</h1>
+                <p>Sederhana, cepat, dan cerdas.</p>
+            </div>
+
+            <form id="form-login" class="active">
+                <input type="tel" id="login-phone" placeholder="Nomor HP Owner" required autocomplete="tel">
+                <input type="password" id="login-pin" placeholder="PIN 6 Digit" maxlength="6" inputmode="numeric" required>
+                <button type="submit" class="btn-primary" id="btn-login">Masuk</button>
+                
+                <div class="auth-links">
+                    <a href="#" id="link-to-register">Daftar Warung</a>
+                    <a href="#" id="link-to-staff-login">Login Pegawai</a>
+                </div>
+                <div class="auth-links" style="justify-content: center; margin-top: 15px;">
+                    <a href="#" id="link-forgot-pin" class="text-danger">Lupa PIN?</a>
+                </div>
+            </form>
+
+            <form id="form-register" class="hidden">
+                <input type="tel" id="reg-phone" placeholder="Nomor HP Anda" required autocomplete="tel">
+                <input type="password" id="reg-pin" placeholder="Buat PIN 6 Digit" maxlength="6" inputmode="numeric" required>
+                <input type="tel" id="reg-ref" placeholder="Nomor HP Pengundang (Opsional)">
+                <button type="submit" class="btn-primary" id="btn-register">Daftar Sekarang</button>
+                
+                <div class="auth-links">
+                    <a href="#" id="link-to-login">Sudah punya akun? Masuk</a>
+                </div>
+            </form>
+
+            <form id="form-staff-login" class="hidden">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px; text-align: center;">
+                    Mintalah Kode Warung dari Owner Anda.
+                </p>
+                <input type="text" id="staff-merchant-code" placeholder="Kode Warung (Contoh: MERC...)" style="text-transform: uppercase;" required>
+                <input type="text" id="staff-name" placeholder="Nama Anda (Contoh: Andi)" required>
+                <input type="password" id="staff-pin" placeholder="PIN 4 Digit" maxlength="4" inputmode="numeric" required>
+                <button type="submit" class="btn-primary" id="btn-staff-login">Masuk Bekerja</button>
+                
+                <div class="auth-links" style="justify-content: center;">
+                    <a href="#" id="link-back-owner">Kembali ke Login Owner</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="view-tutorial" class="view hidden bg-light">
+        <div class="onboarding-container">
+            <div class="brand-header" style="text-align: center; margin-bottom: 30px;">
+                <h2 style="color: var(--primary);">soravenza</h2>
+                <p>Onboarding super cepat</p>
+            </div>
+            
+            <div class="onboarding-steps">
+                <div class="step-card">
+                    <div class="icon-circle">🎙️</div>
+                    <span class="step-num">1/3</span>
+                    <h4>Tekan tombol ungu untuk bicara</h4>
+                    <p>Ucapkan pesanan dengan jelas</p>
+                </div>
+                <div class="step-card">
+                    <div class="icon-circle">⚡</div>
+                    <span class="step-num">2/3</span>
+                    <h4>Soravenza memahami</h4>
+                    <p>Periksa hasilnya, lalu simpan</p>
+                </div>
+                <div class="step-card">
+                    <div class="icon-circle">✅</div>
+                    <span class="step-num">3/3</span>
+                    <h4>Selesai!</h4>
+                    <p>Pesanan tersimpan & siap dicetak</p>
+                </div>
+            </div>
+
+            <button id="btn-finish-tutorial" class="btn-primary btn-giant" style="margin-top: 30px;">
+                Mulai Sekarang
+            </button>
+        </div>
+    </div>
+
+    <div id="view-home" class="view hidden bg-light with-bottom-nav">
+        <header class="home-header">
+            <h3 style="color: var(--primary); margin-bottom: 20px;">soravenza</h3>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <p class="greeting text-muted">Selamat malam,</p>
+                    <h1 id="merchant-name-display">Pak Budi 👋</h1>
+                </div>
+                
+                <button id="btn-mute-voice" class="icon-btn" style="font-size: 28px; padding: 10px; margin-top: 10px;">🔊</button>
+            </div>
+            
+            <p class="text-muted">Siap melayani hari ini?</p>
+        </header>
+
+        <main class="home-main">
+            <div class="mic-container">
+                <button id="btn-record-real" class="btn-mic-giant">
+                    <span class="mic-icon">🎙️</span>
+                </button>
+                <p id="real-mic-status" class="mic-status mt-10">Tahan untuk bicara<br><span style="font-size:12px; color:var(--text-muted);">Ucapkan pesanan</span></p>
+            </div>
+
+            <div class="summary-card mt-20" onclick="appNavigate('view-active-orders')">
+                <div class="summary-info">
+                    <span class="summary-number" id="home-active-count">0</span>
+                    <span class="summary-text">Pesanan Aktif</span>
+                </div>
+                <button class="btn-outline-sm">Lihat</button>
+            </div>
+
+            <div class="quick-actions grid-2 mt-10">
+                <div class="action-box">
+                    <span class="action-icon">📝</span>
+                    <p>Transaksi Manual</p>
+                </div>
+                <div class="action-box" onclick="appNavigate('view-history')">
+                    <span class="action-icon">🕒</span>
+                    <p>Riwayat Transaksi</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="view-active-orders" class="view hidden bg-light">
+        <header class="top-bar">
+            <button class="icon-btn" onclick="appNavigate('view-home')">⬅️</button>
+            <h2>Pesanan Aktif</h2>
+            <button class="btn-outline-sm text-primary">+ Meja Baru</button>
+        </header>
+
+        <main class="kanban-board" id="order-list">
+            <div class="empty-state" id="empty-kanban">
+                <p>Belum ada pesanan aktif.</p>
+                <p>Tahan tombol Mic di layar utama untuk merekam.</p>
+            </div>
+        </main>
+    </div>
+
+    <div id="view-sticky-checkout" class="view hidden bg-light">
+        <header class="top-bar">
+            <h2>Checkout Mode</h2>
+            <button class="btn-outline-sm text-danger" id="btn-cancel-checkout">Batal Transaksi</button>
+        </header>
+
+        <main style="padding: 0 20px 20px; display: flex; flex-direction: column; flex: 1;">
+            <div style="text-align: center; margin: 15px 0 25px;">
+                <p class="text-muted" style="margin-bottom: 5px;">Total Tagihan</p>
+                <h1 id="checkout-total-amount" style="font-size: 42px; font-weight: 800; color: var(--primary);">Rp 0</h1>
+            </div>
+
+            <div id="checkout-item-list" style="flex: 1; overflow-y: auto; margin-bottom: 20px; background: white; border-radius: 16px; padding: 15px; border: 1px solid #F1F5F9; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
+            </div>
+
+            <div style="margin-top: auto;">
+                <div class="mic-container" style="padding: 10px 0 20px;">
+                    <button id="btn-checkout-mic" class="btn-mic-giant" style="width: 100px; height: 100px;">
+                        <span class="mic-icon" style="font-size: 35px;">🎙️</span>
+                    </button>
+                    <p id="checkout-mic-status" class="mic-status mt-10" style="font-size: 13px;">Tahan untuk tambah barang</p>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                    <button class="btn-primary" id="btn-pay-cash" style="flex: 1; background-color: var(--success); font-size: 18px;">LUNAS (CASH)</button>
+                    <button class="btn-primary" id="btn-pay-qris" style="flex: 1; background-color: #0F172A; font-size: 18px;">QRIS</button>
+                </div>
+                <button class="btn-outline w-100" id="btn-queue-order" style="border-color: #E2E8F0; color: var(--text-main);">Simpan ke Antrean</button>
+            </div>
+        </main>
+    </div>
+
+    <div id="view-history" class="view hidden bg-light with-bottom-nav">
+        <header class="top-bar">
+            <h2>Riwayat Transaksi</h2>
+            <button class="icon-btn">🔍</button>
+        </header>
+
+        <div class="filter-chips" style="display: flex; gap: 10px; padding: 0 20px 15px; overflow-x: auto;">
+            <button class="btn-outline-sm active" style="background:var(--primary);color:white;">Semua</button>
+            <button class="btn-outline-sm">Hari Ini</button>
+            <button class="btn-outline-sm">Minggu Ini</button>
+            <button class="btn-outline-sm">Bulan Ini</button>
+        </div>
+
+        <main class="history-list-container" style="padding: 0 20px 20px;">
+            <ul id="history-list" style="list-style: none; background: white; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); overflow: hidden;">
+                <li class="empty-state" style="padding: 30px; text-align: center; color: var(--text-muted);">Memuat riwayat...</li>
+            </ul>
+        </main>
+    </div>
+
+    <div id="view-profile" class="view hidden bg-light with-bottom-nav">
+        <header class="top-bar">
+            <h2>Lainnya</h2>
+        </header>
+
+        <main class="profile-main" style="padding: 0 20px 20px;">
+            <div class="profile-card">
+                <div class="avatar">👨‍🍳</div>
+                <div class="profile-info">
+                    <h3 id="prof-name">Pak Budi</h3>
+                    <p class="text-muted" id="prof-merchant">Warteg Berkah</p>
+                    <p class="text-muted" id="prof-phone">0812 3456 7890</p>
+                </div>
+                <button class="icon-btn">⚙️</button>
+            </div>
+
+            <div class="wallet-card mt-20">
+                <div>
+                    <p class="text-muted">Saldo Terbaru</p>
+                    <h2 id="merchant-balance">Rp 34.000</h2>
+                </div>
+                <button class="btn-primary" style="padding: 8px 16px; border-radius: 20px;">Top Up</button>
+            </div>
+
+            <ul class="settings-menu mt-20">
+                <li><span class="menu-icon">👥</span> Staff <span class="menu-value">2 staff aktif ➡️</span></li>
+                <li><span class="menu-icon">🖨️</span> Printer <span class="menu-value text-success">Terhubung ➡️</span></li>
+                <li onclick="appNavigate('view-catalog')"><span class="menu-icon">📦</span> Katalog & Rekapan <span class="menu-value">Kelola ➡️</span></li>
+                <li><span class="menu-icon">⚙️</span> Pengaturan <span class="menu-value">➡️</span></li>
+                
+                <li id="menu-bantuan" style="cursor: pointer;">
+                    <span class="menu-icon">❓</span> Bantuan / Lapor Kendala 
+                    <span class="menu-value" style="display: flex; align-items: center; gap: 8px;">
+                        <span id="badge-menu-support" class="hidden" style="background: var(--danger); color: white; font-size: 10px; padding: 2px 8px; border-radius: 12px; font-weight: bold;">Ada Balasan</span>
+                        ➡️
+                    </span>
+                </li>
+                
+                <li><span class="menu-icon">ℹ️</span> Tentang Soravenza <span class="menu-value">➡️</span></li>
+                <li id="btn-logout" class="text-danger mt-10"><span class="menu-icon">🚪</span> Keluar</li>
+            </ul>
+        </main>
+    </div>
+
+    <!-- LAYER 7: KATALOG & REKAPAN -->
+    <div id="view-catalog" class="view hidden bg-light">
+        <header class="top-bar">
+            <button class="icon-btn" onclick="appNavigate('view-profile')">⬅️</button>
+            <h2>Katalog & Rekapan</h2>
+            <button class="icon-btn">🔍</button>
+        </header>
+
+        <main style="padding: 0 20px 20px; display: flex; flex-direction: column; flex: 1;">
+            
+            <div class="bulk-input-card mt-10">
+                <p style="font-size:14px; font-weight:bold; color:var(--text-main); margin-bottom:8px;">Input Borongan (Paku Bumi)</p>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Format: Nama Barang = Harga</p>
+                <textarea id="bulk-catalog-input" placeholder="Contoh:&#10;Surya 16 = 35000&#10;Indomie Goreng = 3500&#10;Aqua Besar = 6000"></textarea>
+                <button class="btn-primary mt-10" id="btn-submit-bulk">Simpan Katalog</button>
+            </div>
+
+            <button class="btn-outline w-100 mt-20 mb-10" id="btn-open-bank-menu" style="border-style: dashed;">+ Tambah dari Bank Menu (Rp 0)</button>
+
+            <div class="catalog-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="font-size: 16px;">Daftar Rekapan Aktif</h3>
+                <span class="text-muted" style="font-size:12px;" id="catalog-count">0 item</span>
+            </div>
+
+            <input type="text" id="search-catalog" placeholder="Cari nama barang..." style="margin-bottom:15px; padding:12px; font-size:14px; border-radius:12px; border:1px solid #CBD5E1; width:100%;">
+
+            <div id="catalog-list" style="flex: 1; overflow-y: auto; background: white; border-radius: 16px; border: 1px solid #F1F5F9; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
+                <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 14px;">Memuat katalog...</div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="bottom-nav" class="bottom-nav hidden">
+        <div class="nav-item active" onclick="appNavigate('view-home', this)">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-text">Kasir</span>
+        </div>
+        <div class="nav-item" onclick="appNavigate('view-history', this)">
+            <span class="nav-icon">🧾</span>
+            <span class="nav-text">Riwayat</span>
+        </div>
+        <div class="nav-item" onclick="appNavigate('view-profile', this)">
+            <span class="nav-icon" style="position: relative;">
+                👤
+                <span id="badge-nav-profile" class="badge-dot hidden"></span>
+            </span>
+            <span class="nav-text">Lainnya</span>
+        </div>
+    </nav>
+
+    <!-- BOTTOM SHEET MODAL (AI CONFIRM) -->
+    <div id="ai-confirm-modal" class="modal-bottom-sheet hidden">
+        <div class="bottom-sheet-content">
+            <div class="sheet-header">
+                <div class="drag-handle"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <h3 style="display: flex; align-items: center; gap: 8px;"><span style="color:var(--primary);">|i|i|</span> Mendengarkan...</h3>
+                    <button class="icon-btn" id="btn-close-modal">✖️</button>
+                </div>
+            </div>
+
+            <div class="transcript-box mt-10">
+                <p id="raw-transcript">Mie ayam dua, es teh satu, nasi goreng ati satu</p>
+            </div>
+
+            <div class="parsed-result-box mt-20">
+                <p class="text-muted mb-10">Saya menangkap:</p>
+                <div id="modal-body-content" class="parsed-items-list">
+                </div>
+                
+                <div class="parsed-total mt-10">
+                    <h3>Total</h3>
+                    <h3 id="modal-total-amount" style="color: var(--primary);">54.000</h3>
+                </div>
+                <p class="text-muted mt-10" style="font-size: 12px;">⚠️ Periksa dan edit jika perlu</p>
+            </div>
+
+            <div id="modal-edit-form" class="hidden mt-20" style="background: #F8FAFC; padding: 15px; border-radius: 12px; border: 1px dashed var(--warning);">
+                <p style="font-size:13px; font-weight:bold; color:var(--text-main); margin-bottom:10px;">Koreksi Nama / Harga Item:</p>
+                <input type="text" id="edit-spoken" placeholder="Apa yang Anda ucapkan?" style="margin-bottom:8px; padding:10px; font-size:14px;" disabled>
+                <input type="text" id="edit-canonical" placeholder="Nama asli menu (Cth: Nasi Goreng)" style="margin-bottom:8px; padding:10px; font-size:14px;">
+                <input type="number" id="edit-price" placeholder="Harga Satuan (Cth: 15000)" style="margin-bottom:10px; padding:10px; font-size:14px;">
+                <button class="btn-primary w-100" id="btn-save-correction" style="padding:12px; font-size:14px;">Simpan & Pelajari 🧠</button>
+            </div>
+
+            <div class="sheet-actions mt-20" id="modal-actions">
+                <button class="btn-outline text-primary" id="btn-confirm-edit" style="flex:1;">+ Edit Item</button>
+                <button class="btn-primary" id="btn-confirm-yes" style="flex:2;">Simpan ke Papan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM SHEET MODAL (MQA / IN-APP SUPPORT TICKET) -->
+    <div id="support-modal" class="modal-bottom-sheet hidden">
+        <div class="bottom-sheet-content">
+            <div class="sheet-header">
+                <div class="drag-handle"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <h3>Lapor Kendala</h3>
+                    <button class="icon-btn" id="btn-close-support">✖️</button>
+                </div>
+            </div>
+
+            <div id="support-view-mqa" class="mt-20">
+                <p class="text-muted mb-10">Pilih kendala yang Anda alami:</p>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <button class="btn-outline w-100" style="text-align:left; padding:15px; border-color:#E2E8F0;" onclick="window.showSupportFAQ('printer')">🖨️ Printer Bluetooth Error</button>
+                    <button class="btn-outline w-100" style="text-align:left; padding:15px; border-color:#E2E8F0;" onclick="window.showSupportFAQ('suara')">🎙️ Suara Tidak Dikenali AI</button>
+                    <button class="btn-outline w-100" style="text-align:left; padding:15px; border-color:#E2E8F0;" onclick="window.openSupportChat('lainnya')">⚠️ Masalah Lainnya (Tulis Laporan)</button>
+                </div>
+            </div>
+
+            <div id="support-view-faq" class="hidden mt-20">
+                <h4 id="faq-title" style="margin-bottom:10px; color:var(--text-main);">...</h4>
+                <div id="faq-content" style="background:#F1F5F9; padding:15px; border-radius:12px; font-size:14px; color:var(--text-muted); margin-bottom:20px; line-height:1.5;">
+                </div>
+                <button class="btn-outline w-100 mb-10" onclick="window.backToSupportMQA()">Kembali</button>
+                <button class="btn-primary w-100 text-danger" style="background:transparent; border:1px solid var(--danger);" id="btn-lanjut-lapor">Tetap Lapor Admin</button>
+            </div>
+
+            <div id="support-view-chat" class="hidden mt-20" style="display:flex; flex-direction:column; height:50vh;">
+                <div id="support-ticket-status" style="text-align:center; font-size:12px; padding:6px; background:#FEF3C7; color:#B45309; border-radius:8px; margin-bottom:10px; font-weight:bold;">
+                    Memuat status laporan...
+                </div>
+
+                <div id="support-chat-history" style="flex:1; overflow-y:auto; background:#F8FAFC; border-radius:12px; padding:15px; margin-bottom:15px; display:flex; flex-direction:column; gap:12px; border:1px solid #E2E8F0;">
+                </div>
+                
+                <div id="support-input-area" style="display:flex; gap:10px;">
+                    <textarea id="support-msg-input" placeholder="Tulis pesan/keluhan Anda di sini..." style="flex:1; padding:12px; border-radius:12px; border:1px solid #CBD5E1; resize:none; font-family:inherit; font-size:14px;" rows="2"></textarea>
+                    <button id="btn-send-support" class="btn-primary" style="padding:0 20px; border-radius:12px;">Kirim</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM SHEET MODAL (BANK MENU) -->
+    <div id="bank-menu-modal" class="modal-bottom-sheet hidden" style="z-index: 105;">
+        <div class="bottom-sheet-content" style="max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="sheet-header" style="flex-shrink: 0;">
+                <div class="drag-handle"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <h3>Pilih Kategori Usaha</h3>
+                    <button class="icon-btn" id="btn-close-bank-menu">✖️</button>
+                </div>
+            </div>
+
+            <div id="bank-menu-step-1" class="mt-20" style="overflow-y: auto; flex: 1;">
+                <p class="text-muted mb-10" style="font-size: 13px;">Pilih kategori usaha untuk melihat daftar barang bawaan:</p>
+                <div id="bank-category-list" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <div id="bank-menu-step-2" class="mt-20 hidden" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+                <div style="display: flex; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
+                    <button class="icon-btn" id="btn-back-bank-category" style="margin-right: 10px; font-size: 16px;">⬅️</button>
+                    <h4 id="bank-selected-category-title" style="color: var(--text-main);">...</h4>
+                </div>
+                <p class="text-muted mb-10" style="font-size: 12px; flex-shrink: 0;">Centang barang yang Anda jual (Harga akan di-set Rp 0).</p>
+                
+                <div id="bank-items-list" style="flex: 1; overflow-y: auto; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px; margin-bottom: 15px;">
+                    <!-- Checkboxes injected via JS -->
+                </div>
+                
+                <button id="btn-import-bank-menu" class="btn-primary w-100" style="flex-shrink: 0;">Import ke Katalog</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PENGUMUMAN HARGA BARU KHUSUS OWNER -->
+    <div id="price-announcement-modal" class="modal-bottom-sheet hidden" style="z-index: 9999;">
+        <div class="bottom-sheet-content" style="border-top-left-radius: 24px; border-top-right-radius: 24px; padding-bottom: 40px;">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <span style="font-size: 50px;">📢</span>
+                <h3 style="color: var(--text-main); font-size: 20px; margin-top: 10px; font-weight: 800;">Pengumuman Penting</h3>
+            </div>
+            <div class="announcement-box">
+                <p class="announcement-text">
+                    Halo Juragan! Soravenza melakukan penyesuaian sistem berupa <b>perubahan harga kuota</b> atau <b>penambahan batas perangkat kasir</b> untuk melayani warung Anda lebih baik.<br><br>
+                    Untuk memastikan warung Anda tidak kaget, penyesuaian tarif ini <b>baru akan aktif otomatis pada saat argo 24 jam warung Anda berakhir</b>, bukan sekarang.<br><br>
+                    Terima kasih telah bersama Soravenza!
+                </p>
+            </div>
+            <button id="btn-acknowledge-price" class="btn-primary w-100" style="padding: 16px; font-size: 16px; border-radius: 16px;">Saya Mengerti & Setuju</button>
+        </div>
+    </div>
+
+    <!-- SCRIPT INJECTIONS -->
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/audio.js"></script>
+    <script src="/js/printer.js"></script>
+    <script src="/js/catalog.js"></script>
+</body>
+</html>

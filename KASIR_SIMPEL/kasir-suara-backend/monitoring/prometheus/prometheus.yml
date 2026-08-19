@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Backend adalah satu-satunya target -- endpoint /metrics-nya sudah
+  # menggabungkan metrik HTTP (dari middleware) DAN metrik bisnis
+  # voice-processing (dibaca dari Redis, diisi oleh worker.py).
+  # Kalau backend di-scale >1 replika lewat Swarm/K8s, Prometheus
+  # otomatis scrape semua replika lewat DNS round-robin/service
+  # discovery bawaan orkestrator (tidak perlu ubah config ini).
+  - job_name: "kasir-suara-backend"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:8000"]

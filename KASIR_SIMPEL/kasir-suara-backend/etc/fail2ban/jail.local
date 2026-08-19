@@ -1,0 +1,31 @@
+[DEFAULT]
+# Waktu blokir (Bantime): 24 Jam (86400 detik)
+bantime  = 86400
+# Jendela waktu pemantauan: 1 Menit (60 detik)
+findtime = 60
+# Aksi: Blokir semua port via iptables
+banaction = iptables-multiport
+
+# ---------------------------------------------------------
+# JAIL 1: MENGHAJAR PELAKU DDoS & SPAM (Baca Log Nginx)
+# ---------------------------------------------------------
+[nginx-limit-req]
+enabled  = true
+port     = http,https
+logpath  = /var/log/nginx/error.log
+# Memakai filter bawaan fail2ban untuk mengenali pesan error rate limiting Nginx
+filter   = nginx-limit-req
+# Jika dalam 1 menit ada 10 kali pelanggaran limit, BLOKIR!
+maxretry = 10
+
+# ---------------------------------------------------------
+# JAIL 2: MENGHAJAR PELAKU BRUTE-FORCE (Tebak PIN / Akses Ilegal)
+# ---------------------------------------------------------
+[nginx-auth-fail]
+enabled  = true
+port     = http,https
+logpath  = /var/log/nginx/access.log
+# Kita akan membuat filter custom untuk ini di langkah B
+filter   = nginx-auth-fail
+# Jika dalam 1 menit gagal login (401/403) sebanyak 5 kali, BLOKIR!
+maxretry = 5

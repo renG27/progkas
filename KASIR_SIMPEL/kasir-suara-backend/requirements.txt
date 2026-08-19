@@ -1,0 +1,19 @@
+fastapi==0.104.1
+uvicorn==0.24.0
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+pydantic==2.5.2
+pydantic-settings==2.1.0
+passlib[bcrypt]==1.7.4
+pyjwt==2.8.0
+python-multipart==0.0.6
+pytz==2023.3.post1
+faster-whisper==0.10.0
+groq==0.4.2
+redis==5.0.1
+rq==1.16.2
+prometheus-client==0.20.0
+
+# --- THE SPECTRAL VAD GATE ---
+pydub==0.25.1
+webrtcvad==2.0.10

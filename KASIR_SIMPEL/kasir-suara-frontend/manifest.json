@@ -1,0 +1,22 @@
+{
+  "name": "Kasir Suara UMKM",
+  "short_name": "Kasir Suara",
+  "description": "Aplikasi kasir pintar bertenaga suara untuk pedagang jalanan.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#F9FAFB",
+  "theme_color": "#10B981",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

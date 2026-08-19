@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soravenza Admin Control</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+    <div id="view-login" class="view active">
+        <div class="login-box">
+            <h2>Soravenza HQ</h2>
+            <form id="admin-login-form">
+                <input type="text" id="admin-user" placeholder="Username / ID" required>
+                <input type="password" id="admin-pin" placeholder="Admin Secret Key" required>
+                <button type="submit" class="btn-block" id="btn-login">Login Akses Penuh</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-layout" style="display: none; width: 100%; height: 100%;">
+        
+        <div class="sidebar">
+            <div class="sidebar-header">Soravenza</div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-target="view-dashboard">📊 Dashboard</li>
+                <li class="nav-item" data-target="view-merchants">🏪 Merchants</li>
+                <li class="nav-item" data-target="view-support">🎧 Pusat Bantuan</li>
+                <li class="nav-item" data-target="view-playground">🧠 AI Playground</li>
+                <!-- Menu Baru: Master Kamus AI -->
+                <li class="nav-item" data-target="view-seed-master">📚 Master Kamus AI</li>
+                <!-- Menu Baru: Pengaturan Global -->
+                <li class="nav-item" data-target="view-settings">⚙️ Pengaturan Global</li>
+                <li class="nav-item" onclick="api.logout()">🚪 Logout</li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            
+            <div id="view-dashboard" class="view active">
+                <h2 class="page-title">Sistem Hari Ini</h2>
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-title">Merchant Terdaftar</div>
+                        <div class="metric-value" id="met-total-merch">0</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-title">Merchant Aktif Hari Ini</div>
+                        <div class="metric-value" id="met-active-today">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Pendapatan Kuota (GMV)</div>
+                        <div class="metric-value" id="met-revenue">Rp 0</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-title">Total Top-Up Hari Ini</div>
+                        <div class="metric-value" id="met-topup">Rp 0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-merchants" class="view">
+                <h2 class="page-title">Kelola Merchant</h2>
+                <div class="card-table">
+                    <div class="table-header">
+                        <input type="text" id="search-merchant" class="search-bar" placeholder="Cari Kode atau No HP...">
+                        <button class="btn-sm btn-action" onclick="loadMerchants()">Refresh</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID Warung</th>
+                                <th>Nomor HP</th>
+                                <th>Paket</th>
+                                <th>Saldo</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="merchant-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-timeline" class="view">
+                <button class="btn-sm btn-action" style="margin-bottom: 20px;" onclick="navigateTo('view-merchants')">⬅ Kembali</button>
+                <h2 class="page-title">Merchant Timeline</h2>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button class="btn-sm btn-action" id="btn-adjust-balance">💰 Tambah/Kurangi Saldo</button>
+                    <button class="btn-sm btn-danger" id="btn-suspend-toggle">🛑 Suspend Warung</button>
+                </div>
+
+                <div class="timeline-container">
+                    <h3 id="tl-merchant-name">Memuat Data...</h3>
+                    <div class="timeline" id="timeline-list">
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-support" class="view">
+                <h2 class="page-title">Pusat Bantuan (Laporan Kasir)</h2>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">Kelola keluhan dan kendala teknis dari warung-warung secara terpusat.</p>
+
+                <div class="card-table">
+                    <div class="table-header">
+                        <button class="btn-sm btn-action" onclick="loadSupportTickets()">🔄 Refresh Tiket</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Waktu Lapor</th>
+                                <th>ID Warung</th>
+                                <th>Kategori</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="support-table-body">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Modal Chat Admin -->
+                <div id="admin-chat-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 999; justify-content: center; align-items: center;">
+                    <div style="background: white; width: 90%; max-width: 500px; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; max-height: 85vh; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
+                            <h3 id="admin-chat-title" style="color: var(--text-main);">Tiket: -</h3>
+                            <button onclick="document.getElementById('admin-chat-modal').style.display='none'" style="background:none; border:none; font-size:18px; cursor:pointer;">✖️</button>
+                        </div>
+                        
+                        <div id="admin-chat-history" style="flex: 1; overflow-y: auto; background: #F8FAFC; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 15px; border: 1px solid #E2E8F0;">
+                            <!-- Chat Bubble injected via JS -->
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <input type="text" id="admin-chat-input" style="flex: 1; padding: 10px 15px; border-radius: 8px; border: 1px solid #CBD5E1;" placeholder="Tulis balasan untuk kasir...">
+                            <button class="btn-action" id="btn-admin-reply" style="padding: 10px 20px;">Kirim</button>
+                        </div>
+                        
+                        <button id="btn-admin-resolve" style="width: 100%; padding: 12px; background: transparent; border: 1px solid var(--danger); color: var(--danger); border-radius: 8px; font-weight: bold; cursor: pointer;">Tandai Masalah Selesai</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-playground" class="view">
+                <h2 class="page-title">🧠 AI Diagnostic Lab</h2>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">
+                    Upload file audio test (.webm/.ogg) untuk melihat proses ekstraksi suara langkah demi langkah.
+                </p>
+
+                <div class="playground-upload-box">
+                    <input type="file" id="pg-audio-file" accept="audio/*" style="margin-bottom: 10px;">
+                    <button class="btn-action" id="btn-test-ai" style="padding: 10px 20px;">Proses Audio 🚀</button>
+                </div>
+
+                <div id="pg-results" style="display: none; margin-top: 30px;">
+                    <div class="metric-grid" style="margin-bottom: 20px;">
+                        <div class="metric-card"><div class="metric-title">Total Waktu</div><div class="metric-value" id="pg-time-total">0 ms</div></div>
+                        <div class="metric-card"><div class="metric-title">Whisper (Audio)</div><div class="metric-value" id="pg-time-whisper">0 ms</div></div>
+                        <div class="metric-card"><div class="metric-title">Groq LLM</div><div class="metric-value" id="pg-time-llm">0 ms</div></div>
+                    </div>
+
+                    <div class="pg-step-card">
+                        <h4>1. Whisper Raw Output</h4>
+                        <p id="pg-step1-whisper" class="pg-code-text">-</p>
+                    </div>
+
+                    <div class="pg-step-card" id="card-regex-cache" style="display:none;">
+                        <h4 id="pg-step2-title">2. Regex / Cache Bypass</h4>
+                        <p id="pg-step2-bypass" class="pg-code-text" style="color: var(--success);">-</p>
+                    </div>
+
+                    <div id="card-llm-process">
+                        <div class="pg-step-card">
+                            <h4>2. LLM Prompt Template (Context Injected)</h4>
+                            <pre><code id="pg-step3-prompt">-</code></pre>
+                        </div>
+                        <div class="pg-step-card">
+                            <h4>3. Groq LLM Raw Response (String)</h4>
+                            <pre><code id="pg-step4-llm">-</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="pg-step-card" style="border-left-color: var(--success);">
+                        <h4>Final JSON Result</h4>
+                        <pre><code id="pg-step5-json" style="color: var(--success); font-weight: bold;">-</code></pre>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW BARU: MASTER KAMUS AI -->
+            <div id="view-seed-master" class="view">
+                <h2 class="page-title">📚 Master Kamus AI (Bank Menu)</h2>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">Kelola Kategori Starter Pack untuk mempermudah Warung mengatur katalog di hari pertama.</p>
+                
+                <div class="card-table">
+                    <div class="table-header">
+                        <input type="text" id="new-seed-category" class="search-bar" placeholder="Nama Kategori (Cth: Warung Madura)">
+                        <button class="btn-sm btn-action" onclick="createSeedCategory()">+ Buat Kategori</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Kategori</th>
+                                <th>Jumlah Item</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="seed-category-tbody">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Modal Detail Kamus -->
+                <div id="seed-detail-modal" class="modal-overlay" style="display: none;">
+                    <div style="background: white; width: 90%; max-width: 600px; border-radius: 16px; padding: 25px; display: flex; flex-direction: column; max-height: 85vh; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
+                            <h3 id="seed-modal-title" style="color: var(--text-main);">Kategori: -</h3>
+                            <button onclick="document.getElementById('seed-detail-modal').style.display='none'" style="background:none; border:none; font-size:18px; cursor:pointer;">✖️</button>
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <input type="text" id="new-seed-item-name" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #CBD5E1;" placeholder="Nama Induk (Cth: Indomie Goreng)">
+                            <button class="btn-action" onclick="createSeedItem()" style="padding: 10px 20px; border-radius: 8px;">Tambah Item</button>
+                        </div>
+
+                        <div id="seed-items-container" style="flex: 1; overflow-y: auto; background: #F8FAFC; padding: 15px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                            <!-- Items injected via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW BARU: PENGATURAN GLOBAL (PRICING) -->
+            <div id="view-settings" class="view">
+                <h2 class="page-title">⚙️ Pengaturan Global</h2>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">Atur biaya berlangganan harian (argo 24 jam) untuk seluruh merchant.</p>
+                
+                <div class="card-table" style="max-width: 600px;">
+                    <div style="margin-bottom: 20px;">
+                        <label style="display:block; margin-bottom:8px; font-weight:bold; color:var(--text-main);">Tarif Paket Dasar (BASIC)</label>
+                        <input type="number" id="setting-fee-basic" class="search-bar" style="width: 100%;" placeholder="Contoh: 2000">
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <label style="display:block; margin-bottom:8px; font-weight:bold; color:var(--text-main);">Tarif Paket Tim (PLUS)</label>
+                        <input type="number" id="setting-fee-plus" class="search-bar" style="width: 100%;" placeholder="Contoh: 4000">
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px; margin-bottom: 30px;">
+                        <button class="btn-block" id="btn-save-settings" style="flex: 1; background: var(--primary);">💾 Simpan Konfigurasi (Diam-diam)</button>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin-bottom: 20px;">
+
+                    <h3 style="color: var(--danger); margin-bottom: 15px;">Zona Bahaya (Broadcast & Pop-up)</h3>
+                    <div style="margin-bottom: 20px;">
+                        <label style="display:block; margin-bottom:8px; font-weight:bold; color:var(--text-main);">Pesan WhatsApp (Wajib untuk Broadcast)</label>
+                        <textarea id="setting-broadcast-msg" class="search-bar" style="width: 100%; height: 100px; resize: vertical; padding: 15px;" placeholder="Halo Juragan! Soravenza melakukan penyesuaian tarif menjadi..."></textarea>
+                    </div>
+                    
+                    <button class="btn-block btn-danger" id="btn-broadcast-settings" style="background: var(--warning); color: #000;">📢 Umumkan ke Semua Warung</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI BAHAYA (YAKIN) -->
+    <div id="danger-confirm-modal" class="modal-overlay" style="display: none;">
+        <div class="danger-box">
+            <h3 style="color: var(--danger); margin-bottom: 10px;">⚠️ PERINGATAN BAHAYA</h3>
+            <p style="font-size: 14px; margin-bottom: 15px; color: var(--text-muted); line-height: 1.5;">Anda akan memaksa munculnya notifikasi Pop-up dan mengirimkan pesan WhatsApp massal ke <b>ratusan Owner warung</b> secara serentak. Tindakan ini tidak dapat dibatalkan.</p>
+            <p style="font-size: 13px; font-weight: bold; margin-bottom: 10px;">Ketik <span style="color: var(--danger);">YAKIN</span> untuk melanjutkan:</p>
+            
+            <input type="text" id="confirm-yakin-input" style="width: 100%; padding: 12px; text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 20px; border: 2px solid var(--border); border-radius: 6px;" placeholder="Ketik YAKIN di sini">
+            
+            <div style="display: flex; gap: 10px;">
+                <button id="btn-cancel-danger" style="flex: 1; padding: 12px; border: 1px solid var(--border); background: white; border-radius: 6px; cursor: pointer; font-weight: bold; color: var(--text-main);">Batal</button>
+                <button id="btn-execute-danger" class="btn-danger" style="flex: 1; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white;">Eksekusi Broadcast</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

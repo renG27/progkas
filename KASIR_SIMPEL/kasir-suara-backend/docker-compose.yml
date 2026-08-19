@@ -1,0 +1,207 @@
+version: '3.8'
+
+services:
+  # 1. Database (Pusat Data - PRIMARY)
+  db:
+    image: postgres:15-alpine
+    container_name: kasir_db
+    restart: always
+    environment:
+      POSTGRES_USER: kasir_user
+      # FASE 4: password sekarang dari .env, TIDAK ADA lagi tertulis
+      # plaintext di file ini (yang sebelumnya ikut ter-commit ke git).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: kasir_db
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Init scripts: setup role replication + trigger immutability audit log
+      - ./db/init-scripts:/docker-entrypoint-initdb.d:ro
+    # FASE 5: healthcheck asli (bukan cuma "container jalan") -- dipakai
+    # backend/worker lewat depends_on: condition: service_healthy di bawah,
+    # supaya mereka tidak start duluan sebelum db BENAR-BENAR siap terima koneksi.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kasir_user -d kasir_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal_network
+
+  # 1b. Database REPLICA (Read-Only) - FASE 4 REDESIGN
+  # Streaming replication fisik dari primary. Dipakai endpoint read-heavy
+  # (dashboard, laporan admin) lewat get_db_read, supaya tidak membebani
+  # primary yang menangani semua write (order, billing, dsb).
+  db_replica:
+    image: postgres:15-alpine
+    container_name: kasir_db_replica
+    restart: always
+    environment:
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql/data
+      - ./db/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    entrypoint: ["bash", "/replica-entrypoint.sh"]
+    depends_on:
+      - db
+    networks:
+      - internal_network
+
+  # 2. Redis (State Bersama Antar Instance Backend - Fase 1 Redesign)
+  # Menggantikan dict RAM in-process (sync_service versioning & llm cache).
+  # Internal-only sama seperti db, tidak boleh diakses dari internet luar.
+  redis:
+    image: redis:7-alpine
+    container_name: kasir_redis
+    restart: always
+    # GAP 12: Lindungi RAM VPS dari kebocoran memori (Memory Leak) LLM Cache.
+    # Memori dibatasi 128MB. Jika penuh, buang data yang paling jarang disentuh.
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - internal_network
+
+  # 3. FastAPI (API murni -- tidak lagi memproses Whisper/Groq langsung)
+  backend:
+    build: .
+    container_name: kasir_backend
+    restart: always
+    env_file:
+      - .env
+    # GAP 11: Gunakan RAM Disk (tmpfs) agar audio secepat kilat & terhapus saat restart.
+    tmpfs:
+      - /app/voice_uploads
+    # FASE 5: healthcheck asli lewat endpoint /health (liveness). Tidak
+    # pakai curl (image ini sengaja tidak menambah dependency baru
+    # hanya untuk healthcheck) -- cukup Python bawaan.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+      db_replica:
+        condition: service_started # replica boleh masih basebackup, get_db_read fallback ke primary
+      redis:
+        condition: service_healthy
+    networks:
+      - internal_network
+      - external_network
+
+  # 3b. Worker Voice Processing (Whisper + Groq) - FASE 2 REDESIGN
+  # Proses berat dipisah dari API. Mau naikkan kapasitas voice-processing?
+  # Tinggal: docker compose up --scale worker=3 --no-recreate
+  worker:
+    build: .
+    restart: always
+    env_file:
+      - .env
+    command: python worker.py
+    # GAP 11: Gunakan RAM Disk (tmpfs) yang sama dengan API agar audio tidak menumpuk di disk.
+    tmpfs:
+      - /app/voice_uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal_network
+      - external_network # perlu akses internet keluar untuk panggil Groq API
+
+  # 4. Nginx API Gateway (Pintu Gerbang Publik)
+  gateway:
+    image: nginx:alpine
+    container_name: kasir_gateway
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443" # Disiapkan jika nanti kamu pasang SSL/HTTPS
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - external_network
+
+  # 5. WhatsApp Bot (Verifikasi & Reset PIN) - FASE 3 REDESIGN
+  # Sebelumnya tidak terdaftar sama sekali di sini (yatim piatu, harus
+  # dijalankan manual terpisah). Sekarang jadi bagian resmi stack, dan
+  # terhubung ke backend lewat endpoint internal yang benar (server.js
+  # sudah diperbaiki agar tidak lagi salah path / simulasi hardcoded).
+  wa-bot:
+    build: ./wa-bot
+    container_name: kasir_wa_bot
+    restart: always
+    environment:
+      - FASTAPI_URL=http://backend:8000/api/v1/auth
+    env_file:
+      - .env
+    volumes:
+      - wa_bot_session:/usr/src/app/.wwebjs_auth
+    depends_on:
+      - backend
+    networks:
+      - internal_network # supaya bisa panggil backend:8000 langsung
+      - external_network # perlu akses internet keluar untuk WhatsApp Web
+
+  # 6. Prometheus (Scrape Metrics) - FASE 5 REDESIGN
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: kasir_prometheus
+    restart: always
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - internal_network # cukup akses backend:8000/metrics, tidak perlu publik
+
+  # 7. Grafana (Dashboard & Alerting) - FASE 5 REDESIGN
+  # CATATAN KEAMANAN: port di-expose langsung ke host untuk kemudahan
+  # akses admin. Untuk produksi, sebaiknya taruh di belakang VPN/SSH
+  # tunnel, atau tambahkan basic auth di nginx.conf gateway -- JANGAN
+  # biarkan port 3000 terbuka ke internet publik tanpa proteksi tambahan.
+  grafana:
+    image: grafana/grafana:latest
+    container_name: kasir_grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - internal_network
+      - external_network # supaya admin bisa akses dashboard dari luar
+
+volumes:
+  postgres_data:
+  postgres_replica_data:
+  redis_data:
+  # GAP 11: voice_uploads dihapus dari physical volume
+  wa_bot_session:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  internal_network:
+    internal: true # PostgreSQL tidak bisa diakses dari internet luar
+  external_network:
